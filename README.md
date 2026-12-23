@@ -33,6 +33,18 @@ gh run view
 - `index.html` è l'app: scegli i benzinai con la stella, restano salvati sul telefono.
 - `worker/` è un Worker Cloudflare che fa da tramite verso il MIMIT, che blocca GitHub Actions e non accetta chiamate dal browser. Se in `config.json` c'è `proxy`, lo usano sia lo script (per CSV e prezzi live) sia l'app, che a ogni apertura chiede i prezzi in tempo reale dei tuoi preferiti. Se il Worker non risponde, lo script prova direttamente il MIMIT e l'app mostra i prezzi di `data.json`.
 
+## Buoni benzina
+
+La scheda **Buoni** dell'app (`buoni.js`) tiene i buoni benzina solo sul telefono: niente finisce su GitHub o sul Worker.
+Serve Chrome per Android, versione 132 o successiva.
+
+- Al primo uso scegli una cartella del telefono: l'app ci copia le immagini e i PDF che carichi.
+- Per ogni buono segni valore, scadenza e utilizzi; l'app calcola quanto resta.
+- **Apri** scarica una copia nei download: tocca **Apri** nell'avviso di Chrome per vederla con la tua app per PDF o immagini. **Condividi** passa il file a un'altra app.
+- Quando riapri l'app, Chrome può chiedere di nuovo il permesso per la cartella: tocca **Consenti**.
+- Nella cartella c'è anche `buoni.json`, con scadenze e storico degli utilizzi, aggiornato a ogni modifica. Se cambi telefono o cancelli i dati di Chrome, copia la cartella e sceglila di nuovo nell'app: ritrovi tutto.
+- Non modificare `buoni.json` e non rinominare i file a mano.
+
 ## Worker Cloudflare
 
 Il Worker è online all'indirizzo **https://benzinai.albano-andrea.workers.dev** (account Cloudflare gratuito, Worker `benzinai`), già scritto in `config.json` alla voce `proxy`.
