@@ -1,6 +1,6 @@
 /* Sezione "Buoni": i file stanno in una cartella del telefono scelta dall'utente.
    Dati e utilizzi stanno in IndexedDB, con una copia in buoni.json nella stessa cartella.
-   Niente viene inviato in rete. Usa $, esc, store e MESI di index.html. Importi in centesimi. */
+   Niente viene inviato in rete. Usa $, esc, store e MESI di index.html e Codici di codici.js. Importi in centesimi. */
 (() => {
 const ARCHIVIO = "buoni.json";
 const GIORNI_AVVISO = 30;
@@ -125,7 +125,7 @@ function valido(b) {
   const cent = (n) => Number.isInteger(n) && n > 0;
   const giorno = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
   return b && typeof b.id === "string" && typeof b.file === "string" && cent(b.valore) &&
-    (!b.scadenza || giorno(b.scadenza)) && Array.isArray(b.usi) &&
+    (!b.scadenza || giorno(b.scadenza)) && (!b.codice || typeof b.codice === "string") && Array.isArray(b.usi) &&
     b.usi.every((u) => u && typeof u.id === "string" && cent(u.cent) && giorno(u.data));
 }
 async function leggiArchivio(d) {
@@ -205,9 +205,10 @@ function dettaglio(b) {
   const usi = [...b.usi].sort((x, y) => y.data.localeCompare(x.data));
   return `<div class="detail">
     ${b.note ? `<p class="bnote">${esc(b.note)}</p>` : ""}
-    <p class="code">File: ${esc(b.file)}</p>
+    <p class="code">${b.codice ? `Codice: ${esc(aGruppi(b.codice))}<br>` : ""}File: ${esc(b.file)}</p>
     <div class="actions">
-      <button class="btn primary" data-b="apri">Apri</button>
+      ${b.codice ? `<button class="btn primary" data-b="mostra">Mostra codice</button>` : ""}
+      <button class="btn${b.codice ? "" : " primary"}" data-b="apri">Apri</button>
       <button class="btn" data-b="condividi">Condividi</button>
       <button class="btn" data-b="modifica">Modifica</button>
       <button class="btn danger" data-b="elimina">Elimina</button>
@@ -262,9 +263,60 @@ function disegna() {
     <p class="bcart">Cartella: ${esc(dir.name)} <button class="btn" data-b="cartella">Cambia</button></p>`;
 }
 
+/* Codice a schermo intero, da mostrare o da digitare al self */
+const aGruppi = (c) => (/^\d+$/.test(c) ? c.replace(/(\d{4})(?=\d)/g, "$1 ") : c);
+let sveglio = null;
+async function tieniAcceso() {
+  try { sveglio = await navigator.wakeLock?.request("screen"); } catch (e) {}
+  if ($("#bcodice").hidden) lasciaSpegnere();
+}
+function lasciaSpegnere() { sveglio?.release().catch(() => {}); sveglio = null; }
+function mostra(b) {
+  $("#bcnome").textContent = b.marca || "Buono benzina";
+  $("#bcnum").textContent = aGruppi(b.codice);
+  $("#bcresto").textContent = `Restano ${euro(resto(b))}`;
+  $("#bcself").hidden = !/^q8$/i.test(b.marca);
+  $("#bcodice").hidden = false;
+  Codici.disegna($("#bcbarre"), b.codice, $("#bcodice .inner").clientWidth);
+  tieniAcceso();
+}
+$("#bcchiudi").onclick = () => { $("#bcodice").hidden = true; lasciaSpegnere(); };
+/* Android toglie il blocco dello schermo quando si cambia app. */
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && !$("#bcodice").hidden) tieniAcceso();
+});
+
+/* Compila il modulo con i dati letti dal file, senza toccare quello che hai scritto tu. */
+let lettura = 0;
+let compilati = {};
+function suggerisci(t) { $("#bletto").textContent = t; }
+async function compila(file) {
+  const n = ++lettura;
+  suggerisci("Leggo il file…");
+  let r = {};
+  try { r = await Codici.leggi(file); } catch (e) { console.error(e); }
+  if (n !== lettura) return;
+  const f = $("#bform").elements;
+  let messi = 0;
+  for (const k of ["codice", "valore", "scadenza", "marca"]) {
+    if (f[k].value && f[k].value !== compilati[k]) continue;
+    f[k].value = r[k] || "";
+    if (r[k]) messi++;
+  }
+  compilati = r;
+  suggerisci(messi ? "Dati letti dal file: confrontali con il buono prima di salvare."
+    : r.altro ? `Il codice è di tipo ${r.altro}, che l'app non sa ridisegnare: usa il file originale.`
+    : "Nel file non ho trovato altri dati: scrivili a mano.");
+}
+$("#bform").elements.file.addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (file) compila(file); else { lettura++; suggerisci(""); }
+});
+
 /* Modulo per aggiungere o modificare */
 function apriModulo(b) {
   inModifica = b ? b.id : null;
+  lettura++; compilati = {}; suggerisci("");
   const f = $("#bform");
   f.reset();
   $("#btitolo").textContent = b ? "Modifica buono" : "Nuovo buono";
@@ -272,23 +324,28 @@ function apriModulo(b) {
   f.elements.file.required = !b;
   if (b) {
     f.elements.marca.value = b.marca; f.elements.note.value = b.note;
-    f.elements.scadenza.value = b.scadenza;
+    f.elements.scadenza.value = b.scadenza; f.elements.codice.value = b.codice || "";
     f.elements.valore.value = (b.valore / 100).toFixed(2).replace(".", ",");
   }
   $("#bsheet").hidden = false;
+  /* Buoni salvati prima che ci fosse il codice: prova a leggerlo dal file già nella cartella. */
+  if (b && !b.codice) fileDi(b).then((file) => { if (inModifica === b.id && !f.elements.file.files[0]) compila(file); }).catch(console.error);
 }
 async function salvaModulo() {
   const f = $("#bform").elements;
   const prima = buoni.find((b) => b.id === inModifica);
   const valore = centesimi(f.valore.value);
   if (prima && valore < usato(prima)) throw new Error(`Hai già usato ${euro(usato(prima))}: il valore non può essere più basso.`);
+  const codice = Codici.pulisci(f.codice.value);
+  const doppio = codice && buoni.find((x) => x.id !== inModifica && x.codice === codice);
+  if (doppio) throw new Error("Hai già un buono con questo codice.");
   const file = f.file.files[0];
   if (!file && !prima) throw new Error("Scegli l'immagine o il PDF del buono.");
   if (file && !/^image\/|^application\/pdf$/.test(file.type)) throw new Error("Il file deve essere un'immagine o un PDF.");
   if (file && !file.size) throw new Error("Il file è vuoto.");
   const b = {
     ...(prima || { id: nuovoId(), usi: [] }),
-    marca: f.marca.value.trim(), note: f.note.value.trim(), scadenza: f.scadenza.value, valore, mod: Date.now()
+    marca: f.marca.value.trim(), note: f.note.value.trim(), scadenza: f.scadenza.value, codice, valore, mod: Date.now()
   };
   if (file) {
     await serveCartella();
@@ -297,7 +354,7 @@ async function salvaModulo() {
   try { await salva(prima ? buoni.map((x) => (x.id === b.id ? b : x)) : [...buoni, b]); }
   catch (e) { if (file) await dir.removeEntry(b.file).catch(() => {}); throw e; }
   if (file && prima) await dir.removeEntry(prima.file).catch(() => {});
-  $("#bsheet").hidden = true;
+  $("#bsheet").hidden = true; lettura++;
 }
 const cambia = (b, usi) => salva(buoni.map((x) => (x.id === b.id ? { ...b, usi, mod: Date.now() } : x)));
 
@@ -306,7 +363,7 @@ const AZIONI = {
   risalva: async () => { await salvaArchivio(); disegna(); },
   nuovo: () => apriModulo(null),
   espandi: (b) => { aperto = aperto === b.id ? null : b.id; disegna(); },
-  apri, condividi,
+  apri, condividi, mostra,
   modifica: (b) => apriModulo(b),
   tutto: (b, el) => { el.form.elements.cent.value = (resto(b) / 100).toFixed(2).replace(".", ","); },
   togliuso: async (b, el) => {
