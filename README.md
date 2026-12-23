@@ -36,17 +36,15 @@ gh run view
 ## Buoni benzina
 
 La scheda **Buoni** dell'app (`buoni.js`, `codici.js`) tiene i buoni benzina solo sul telefono: niente finisce su GitHub o sul Worker.
-Serve Chrome per Android, versione 132 o successiva.
 
-- Al primo uso scegli una cartella del telefono: l'app ci copia le immagini e i PDF che carichi.
-- Per ogni buono segni valore, scadenza e utilizzi; l'app calcola quanto resta.
-- Dai PDF l'app legge da sola importo, scadenza e codice (provato con Q8 Ticketfuel); dalle immagini legge il numero del codice a barre Code 128. Confronta sempre i dati con il buono.
-- **Mostra codice** apre a schermo intero il codice a barre e il numero. Se il buono non ha un codice a barre, scrivi il numero in **Modifica**: l'app disegna il codice.
-- **Apri** scarica una copia nei download: tocca **Apri** nell'avviso di Chrome per vederla con la tua app per PDF o immagini. **Condividi** passa il file a un'altra app.
+- Tocca **Aggiungi un buono** e scrivi il codice, il valore e la scadenza: mentre scrivi, l'app disegna il codice a barre (Code 128, come nei buoni Q8 Ticketfuel).
+- Confronta sempre il numero con quello del buono: l'app non può sapere se è sbagliato.
+- **Mostra codice a barre** lo apre a schermo intero, con il numero sotto.
+- Segna ogni utilizzo: l'app calcola quanto resta.
+- **Copia di sicurezza** (facoltativa, serve Chrome per Android 132 o successivo): tocca **Scegli la cartella**. L'app ci salva `buoni.json`, con i buoni e gli utilizzi, a ogni modifica.
+- Se cambi telefono o cancelli i dati di Chrome, copia la cartella e sceglila di nuovo nell'app: ritrovi tutto. Senza la cartella i buoni vanno persi.
 - Quando riapri l'app, Chrome può chiedere di nuovo il permesso per la cartella: tocca **Consenti**.
-- Nella cartella c'è anche `buoni.json`, con scadenze e storico degli utilizzi, aggiornato a ogni modifica. Se cambi telefono o cancelli i dati di Chrome, copia la cartella e sceglila di nuovo nell'app: ritrovi tutto.
-- `pdfjs/` contiene [pdf.js](https://github.com/mozilla/pdf.js) 6.5.438 (licenza Apache 2.0), che serve solo a leggere il testo dei PDF.
-- Non modificare `buoni.json` e non rinominare i file a mano.
+- Non modificare `buoni.json` a mano.
 
 ## Worker Cloudflare
 

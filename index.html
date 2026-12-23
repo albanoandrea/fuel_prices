@@ -186,8 +186,9 @@ footer a { color: inherit; }
   max-width: 532px; margin: 0 auto; padding: 12px 14px; border-radius: 10px;
   background: var(--totem); color: #fff; border: 1px solid var(--led);
 }
-#bletto { padding: 8px 0 0; margin: 0; font-size: 14px; }
-#bletto:empty { display: none; }
+#banteprima { margin-top: 10px; padding: 10px 0; border-radius: 10px; background: #fff; color: #000; text-align: center; overflow: hidden; }
+#banbarre { max-width: 100%; }
+#bannum { margin: 6px 10px 0; overflow-wrap: anywhere; }
 /* Sempre nero su bianco, anche con il tema scuro: i lettori ne hanno bisogno. */
 .bcodice { background: #fff; color: #000; }
 .bcodice .btn { background: #fff; color: #000; }
@@ -237,9 +238,8 @@ footer a { color: inherit; }
 <div class="sheet" id="bsheet" hidden>
   <div class="sheet-head"><h2 id="btitolo">Nuovo buono</h2><button class="btn" id="bannulla">Annulla</button></div>
   <div class="sheet-body"><form class="inner" id="bform">
-    <label class="nick"><span id="bfilelab">Immagine o PDF</span><input name="file" type="file" accept="image/*,application/pdf"></label>
-    <p class="hint" id="bletto" role="status"></p>
-    <label class="nick">Codice (facoltativo)<input name="codice" inputmode="numeric" maxlength="60" autocomplete="off" placeholder="Il numero scritto sul buono"></label>
+    <label class="nick">Codice<input name="codice" inputmode="numeric" maxlength="60" autocomplete="off" required placeholder="Il numero scritto sul buono"></label>
+    <div id="banteprima" hidden><canvas id="banbarre" role="img" aria-label="Anteprima del codice a barre"></canvas><p id="bannum"></p></div>
     <label class="nick">Valore (€)<input name="valore" inputmode="decimal" autocomplete="off" required placeholder="50,00"></label>
     <label class="nick">Scadenza (vuota se non scade)<input name="scadenza" type="date"></label>
     <label class="nick">Marchio o nome (facoltativo)<input name="marca" maxlength="40" autocomplete="off" placeholder="Per esempio: Q8"></label>
