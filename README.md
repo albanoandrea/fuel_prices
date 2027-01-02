@@ -75,3 +75,36 @@ gh secret set CLOUDFLARE_ACCOUNT_ID
 ```
 
 Se il sito cambia indirizzo, aggiorna `ORIGINI` in `worker/worker.js`. Per provare l'app in locale usa `python -m http.server 8000`.
+
+## Task e bug
+
+I task e i bug di questo progetto sono nell'app Busy Light: icona nel tray → **Project dashboard** → **Open dashboard** → clic sul progetto.
+Si possono leggere e modificare anche da terminale, sul PC dove è installato Busy Light. L'app può essere chiusa.
+I comandi funzionano in PowerShell e in Git Bash, da qualsiasi cartella.
+
+Leggere:
+
+```bash
+D:/Project/Andrea/busy_light/.venv/Scripts/python.exe D:/Project/Andrea/busy_light/project_dashboard/items_cli.py --project fuel_prices list
+D:/Project/Andrea/busy_light/.venv/Scripts/python.exe D:/Project/Andrea/busy_light/project_dashboard/items_cli.py --project fuel_prices list --kind bug
+D:/Project/Andrea/busy_light/.venv/Scripts/python.exe D:/Project/Andrea/busy_light/project_dashboard/items_cli.py --project fuel_prices list --completed
+D:/Project/Andrea/busy_light/.venv/Scripts/python.exe D:/Project/Andrea/busy_light/project_dashboard/items_cli.py --project fuel_prices show ID
+D:/Project/Andrea/busy_light/.venv/Scripts/python.exe D:/Project/Andrea/busy_light/project_dashboard/items_cli.py --project fuel_prices --json list
+```
+
+Modificare (`ID` è il numero dopo `#` nella lista):
+
+```bash
+D:/Project/Andrea/busy_light/.venv/Scripts/python.exe D:/Project/Andrea/busy_light/project_dashboard/items_cli.py --project fuel_prices add "Titolo" --kind bug --priority high --description "Dettagli"
+D:/Project/Andrea/busy_light/.venv/Scripts/python.exe D:/Project/Andrea/busy_light/project_dashboard/items_cli.py --project fuel_prices edit ID --title "Nuovo titolo" --priority low --due 2027-01-31 --tags "ui, sync"
+D:/Project/Andrea/busy_light/.venv/Scripts/python.exe D:/Project/Andrea/busy_light/project_dashboard/items_cli.py --project fuel_prices edit ID --note "Testo aggiunto in fondo alla descrizione"
+D:/Project/Andrea/busy_light/.venv/Scripts/python.exe D:/Project/Andrea/busy_light/project_dashboard/items_cli.py --project fuel_prices done ID
+D:/Project/Andrea/busy_light/.venv/Scripts/python.exe D:/Project/Andrea/busy_light/project_dashboard/items_cli.py --project fuel_prices reopen ID
+```
+
+- `--kind`: `task` o `bug`. `--priority`: `lower`, `low`, `medium`, `high`, `higher`.
+- `edit` cambia solo i campi indicati. `--tags` sostituisce tutti i tag. `--due none` toglie la data.
+- Per un testo lungo usa `--description-file FILE` (UTF-8) al posto di `--description`.
+- Non c'è un comando per eliminare: si fa dalla dashboard.
+- Gli elementi completati vengono eliminati dopo 30 giorni.
+- Il telefono riceve le modifiche entro circa 5 minuti, se il tray di Busy Light è aperto.
